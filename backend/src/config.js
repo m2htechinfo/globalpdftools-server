@@ -8,7 +8,7 @@ export const config = {
   port: int(env.PORT, 8080),
   databaseUrl: env.DATABASE_URL || '',
   jwtSecret: env.JWT_SECRET || '',
-  corsOrigins: (env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean),
+  corsOrigins: (env.CORS_ORIGINS || '').split(',').map((s) => s.trim().replace(/^['"]|['"]$/g, '').replace(/\/+$/, '')).filter(Boolean),
   maxUploadMb: int(env.MAX_UPLOAD_MB, 50),
   jobTimeoutSec: int(env.JOB_TIMEOUT_SEC, 120),
   tmpDir: env.TMP_DIR || '',

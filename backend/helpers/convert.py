@@ -17,28 +17,42 @@ def pdf2docx(src, dst):
 
 
 def pdf2xlsx(src, dst):
-    """Extract tables (pdfplumber). If a page has no detectable table, its text lines go to a sheet as rows."""
-    import pdfplumber
+    """Extract tables with PyMuPDF. Cell text is read in the PDF's own order (clip per cell),
+    which keeps Hindi/Devanagari conjuncts and matras intact. Pages without a table go to a
+    sheet as text lines."""
+    import fitz  # PyMuPDF
     from openpyxl import Workbook
     wb = Workbook()
     wb.remove(wb.active)
     found_any = False
-    with pdfplumber.open(src) as pdf:
-        for pi, page in enumerate(pdf.pages, 1):
-            tables = page.extract_tables()
-            if tables:
-                for ti, table in enumerate(tables, 1):
-                    ws = wb.create_sheet(f"P{pi}-T{ti}"[:31])
-                    for row in table:
-                        ws.append([("" if c is None else str(c)) for c in row])
-                    found_any = True
-            else:
-                text = page.extract_text() or ""
-                if text.strip():
-                    ws = wb.create_sheet(f"P{pi}-text"[:31])
-                    for line in text.splitlines():
+    doc = fitz.open(src)
+
+    def cell_text(page, bbox):
+        if not bbox:
+            return ""
+        r = fitz.Rect(bbox)
+        txt = page.get_text("text", clip=r + (-0.5, -0.5, 0.5, 0.5), sort=False)
+        return " ".join(t.strip() for t in txt.splitlines() if t.strip())
+
+    for pi, page in enumerate(doc, 1):
+        try:
+            tables = page.find_tables().tables
+        except Exception:
+            tables = []
+        if tables:
+            for ti, tab in enumerate(tables, 1):
+                ws = wb.create_sheet(f"P{pi}-T{ti}"[:31])
+                for row in tab.rows:
+                    ws.append([cell_text(page, c) for c in row.cells])
+                found_any = True
+        else:
+            text = page.get_text("text") or ""
+            if text.strip():
+                ws = wb.create_sheet(f"P{pi}-text"[:31])
+                for line in text.splitlines():
+                    if line.strip():
                         ws.append([line])
-                    found_any = True
+                found_any = True
     if not found_any:
         sys.stderr.write("No tables or text found. The PDF may be scanned; run OCR first.\n")
         sys.exit(3)

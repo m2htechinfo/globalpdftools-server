@@ -21,7 +21,7 @@ export const PROCESSORS = {
   'powerpoint-to-pdf': async (dir, input) => { await soffice(dir, input, 'pdf'); return { path: safeJoin(dir, 'input.pdf'), mime: 'application/pdf' }; },
   'html-to-pdf': async (dir, input) => {
     // Remote resources are not fetched (LibreOffice offline import); scripts are not executed.
-    await soffice(dir, input, 'pdf:writer_web_pdf_Export'); return { path: safeJoin(dir, 'input.pdf'), mime: 'application/pdf' };
+    await soffice(dir, input, 'pdf:writer_pdf_Export', 'HTML (StarWriter)'); return { path: safeJoin(dir, 'input.pdf'), mime: 'application/pdf' };
   },
   'pdf-to-word': async (dir, input) => {
     need('pdf2docx', 'pdf2docx (Python)');
